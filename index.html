@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a0f">
+<title>TEXMIN · Team Re-spect — Mining Cave Probe Command Center</title>
+<meta name="description" content="Offline-ready probe tracking, 3D cave visualisation and safe-exit routing for underground mines. TEXMIN · IIIT Manipur · Team Re-spect.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" as="image" href="assets/dashboard.webp">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="dashboard">
+
+<!-- ============ TOP BAR (persistent) ============ -->
+<header class="topbar">
+  <a class="brand brand-left" href="#/dashboard" aria-label="TEXMIN IIIT Manipur — dashboard">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 35V22C5 11 12 5 20 5s15 6 15 17v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="26" r="3.4" fill="currentColor"/><circle cx="20" cy="26" r="8" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/><circle cx="20" cy="26" r="13" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".3"/></svg>
+    <span class="brand-text"><b class="wordmark">TEXMIN</b><small>IIIT Manipur</small></span>
+  </a>
+
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <a href="#/dashboard" data-nav="dashboard"><i>◉</i><span>Dashboard</span></a>
+    <a href="#/cave" data-nav="cave"><i>⬡</i><span>3D Cave &amp; Routing</span></a>
+    <a href="#/link" data-nav="link"><i>⌁</i><span>Probe Link</span></a>
+    <a href="#/about" data-nav="about"><i>ⓘ</i><span>About</span></a>
+  </nav>
+
+  <div class="brand brand-right">
+    <span class="net-pill" id="netPill" title="Connectivity"><span class="dot"></span><span id="netText">Offline-ready</span></span>
+    <span class="brand-text right"><b class="teamname">Team Re-spect</b><small>Re-inspection in Mining Cave</small></span>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="page" id="page-dashboard">
+  <div class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-grid">
+
+      <div class="hero-left">
+        <p class="eyebrow">Underground probe command centre</p>
+        <h1>Track the probe.<br><em>Map the cave.</em><br>Find the way out.</h1>
+        <p class="lead">Live probe telemetry, a 3D model of the mine and hazard-aware safe-exit routing — all running in your browser, <b>without internet</b>.</p>
+
+        <label class="field" for="mineSelect">
+          <span>Active mine <small id="mineCount"></small></span>
+          <select id="mineSelect"></select>
+        </label>
+        <div class="mine-meta" id="mineMeta"></div>
+
+        <div class="cta">
+          <a class="btn primary" href="#/cave">Open 3D cave &amp; routing →</a>
+          <a class="btn" href="#/link">Connect probe</a>
+          <button class="btn ghost" id="heroSim" type="button">▶ Run demo probe</button>
+        </div>
+        <ul class="chips">
+          <li>Works offline</li><li>Arduino · USB / BLE / Wi-Fi</li><li>3D fly-through</li><li>Hazard-aware exits</li>
+        </ul>
+      </div>
+
+      <figure class="hero-poster">
+        <picture>
+          <source srcset="assets/dashboard.webp" type="image/webp">
+          <img src="assets/dashboard.jpg" alt="Miners reviewing a cave map while an inspection drone and rover scan the mine" width="764" height="1296">
+        </picture>
+        <figcaption class="poster-hud">
+          <span class="live" id="posterLive"><i></i><b id="posterState">PROBE OFFLINE</b></span>
+          <span id="posterMine">—</span>
+        </figcaption>
+      </figure>
+
+      <div class="hero-right">
+        <div class="card status" id="cardProbe">
+          <div class="card-head"><h3>Probe</h3><span class="state-pill" id="probeState">Offline</span></div>
+          <div class="kv"><span>Link</span><b id="dbVia">—</b></div>
+          <div class="kv"><span>Last packet</span><b id="dbAge">—</b></div>
+          <div class="kv"><span>Position</span><b id="dbPos">at portal</b></div>
+          <div class="kv"><span>Depth</span><b id="dbDepth">0 m</b></div>
+          <div class="kv"><span>Travelled</span><b id="dbOdo">0 m</b></div>
+          <div class="meter"><span>Battery</span><div class="bar"><i id="dbBat" style="width:0%"></i></div><b id="dbBatTxt">—</b></div>
+        </div>
+
+        <div class="gas-grid" id="gasGrid">
+          <div class="gas" data-k="ch4"><small>CH₄</small><b>—</b><u>%</u></div>
+          <div class="gas" data-k="co"><small>CO</small><b>—</b><u>ppm</u></div>
+          <div class="gas" data-k="o2"><small>O₂</small><b>—</b><u>%</u></div>
+          <div class="gas" data-k="h2s"><small>H₂S</small><b>—</b><u>ppm</u></div>
+        </div>
+
+        <div class="card exit-card" id="cardExit">
+          <div class="card-head"><h3>Nearest safe exit</h3><span class="mode-tag" id="exitMode">safest</span></div>
+          <div id="exitBody" class="muted">Calculating…</div>
+          <a class="btn small" href="#/cave" id="exitGo">Show route in 3D →</a>
+        </div>
+
+        <div class="card alerts-card">
+          <div class="card-head"><h3>Alerts</h3></div>
+          <ul class="alerts" id="dbAlerts"><li class="muted">No alerts.</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mine finder -->
+  <div class="section" id="finder">
+    <div class="section-head">
+      <div><h2>Choose a mine in India</h2><p class="muted">Pick a mine to load its 3D cave model. Layouts are generated per mine type (hard-rock drifts, coal room-and-pillar, narrow seams) — import an official survey JSON for real use.</p></div>
+      <input type="search" id="mineSearch" placeholder="Search mine, state, mineral…" aria-label="Search mines">
+    </div>
+    <div class="filter-chips" id="mineralChips"></div>
+    <div class="mine-grid" id="mineGrid"></div>
+  </div>
+
+  <div class="section how">
+    <h2>How Re-spect works</h2>
+    <div class="steps3">
+      <div><i>1</i><h4>Probe goes in</h4><p>An Arduino-based rover logs distance, heading and gas / temperature readings and streams them over USB, Bluetooth LE or a local Wi-Fi link.</p></div>
+      <div><i>2</i><h4>Cave builds &amp; tracks</h4><p>Readings are snapped onto the tunnel network. Dangerous gas found by the probe becomes a live hazard on the 3D map.</p></div>
+      <div><i>3</i><h4>Safe routes out</h4><p>Pick any point — or the probe — and get the safest and fastest ways to each exit, turn by turn, with a 3D fly-through.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3D CAVE & ROUTING ============ -->
+<section class="page" id="page-cave" hidden>
+  <div class="cave-layout">
+    <div class="cave-stage" id="caveStage">
+      <canvas id="caveCanvas" aria-label="3D cave model"></canvas>
+
+      <div class="hud hud-tl">
+        <div class="hud-title"><b id="caveTitle">—</b><small id="caveSub"></small></div>
+      </div>
+      <div class="hud hud-views">
+        <button type="button" data-view="3d" class="on" title="3D view">3D</button>
+        <button type="button" data-view="plan" title="Top-down plan">Plan</button>
+        <button type="button" data-view="side" title="Side section">Side</button>
+        <button type="button" id="btnFit" title="Fit to screen">⤢</button>
+      </div>
+      <div class="hud hud-levels" id="levelChips" aria-label="Level filter"></div>
+
+      <div class="nav-banner" id="navBanner" hidden>
+        <div class="nb-icon" id="nbIcon">⬆</div>
+        <div class="nb-main"><b id="nbText">—</b><small id="nbSub"></small></div>
+        <button type="button" id="nbStop" class="btn small">Stop</button>
+      </div>
+
+      <div class="hud hud-bottom">
+        <div class="legend">
+          <span><i class="lg exit"></i>Exit</span><span><i class="lg refuge"></i>Refuge</span><span><i class="lg probe"></i>Probe</span>
+          <span><i class="lg route"></i>Safe route</span><span><i class="lg haz"></i>Hazard</span><span><i class="lg block"></i>Blocked</span>
+        </div>
+        <div class="tip" id="caveTip">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom</div>
+      </div>
+      <div class="hover-tip" id="hoverTip" hidden></div>
+      <div class="toast" id="caveToast" role="status" hidden></div>
+    </div>
+
+    <aside class="cave-side" id="caveSide">
+
+      <details class="panel" open>
+        <summary>Mine &amp; map</summary>
+        <div class="panel-body">
+          <select id="mineSelect2" aria-label="Select mine"></select>
+          <div class="stats" id="caveStats"></div>
+          <div class="btn-row">
+            <button class="btn small" id="btnVariant" type="button" title="Generate another plausible layout for this mine">↻ New layout</button>
+            <button class="btn small" id="btnExport" type="button">⇩ Export JSON</button>
+            <label class="btn small file">⇧ Import survey<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
+          </div>
+          <p class="note" id="mineNote"></p>
+        </div>
+      </details>
+
+      <details class="panel" open>
+        <summary>Safe-exit routing</summary>
+        <div class="panel-body">
+          <div class="seg" id="modeSeg" role="group" aria-label="Routing priority">
+            <button type="button" data-mode="safe" class="on">Safest</button>
+            <button type="button" data-mode="fast">Fastest</button>
+          </div>
+          <div class="start-row">
+            <span class="muted">Start</span><b id="startLabel">— tap a junction on the map —</b>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary small" id="btnRoute" type="button">Find safe exit</button>
+            <button class="btn small" id="btnRouteProbe" type="button">From probe</button>
+            <button class="btn ghost small" id="btnClearRoute" type="button">Clear</button>
+          </div>
+          <div id="routeResults" class="route-results"></div>
+          <div id="routeDetail" class="route-detail" hidden>
+            <div class="route-summary" id="routeSummary"></div>
+            <div class="btn-row">
+              <button class="btn primary small" id="btnFly" type="button">▶ Start navigation (3D)</button>
+              <label class="speed">Speed <select id="flySpeed"><option value="25">Slow</option><option value="45" selected>Normal</option><option value="90">Fast</option></select></label>
+            </div>
+            <ol class="steps" id="routeSteps"></ol>
+            <div class="btn-row">
+              <button class="btn small" id="btnCopy" type="button">Copy steps</button>
+              <button class="btn small" id="btnDownload" type="button">Download .txt</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel" open>
+        <summary>Map tools</summary>
+        <div class="panel-body">
+          <div class="tools" id="toolSeg" role="group" aria-label="Map tool">
+            <button type="button" data-tool="select" class="on">Select / start</button>
+            <button type="button" data-tool="block">Block tunnel</button>
+            <button type="button" data-tool="hazard">Add hazard</button>
+            <button type="button" data-tool="probe">Place probe</button>
+          </div>
+          <div class="hazard-types" id="hazardTypes" hidden>
+            <button type="button" data-hz="gas" class="on">Gas</button><button type="button" data-hz="water">Water</button><button type="button" data-hz="collapse">Collapse</button><button type="button" data-hz="heat">Heat</button>
+          </div>
+          <p class="note" id="toolHelp">Tap a junction to use it as the route start. Tap a tunnel to inspect it.</p>
+          <div class="info-box" id="selInfo">Nothing selected.</div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>Hazards <span class="count" id="hazCount">0</span></summary>
+        <div class="panel-body">
+          <ul class="haz-list" id="hazList"></ul>
+          <div class="btn-row"><button class="btn small" id="btnClearProbeHaz" type="button">Clear probe-sensed</button></div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>View options</summary>
+        <div class="panel-body opts">
+          <label><input type="checkbox" id="optRings" checked> Tunnel cross-sections</label>
+          <label><input type="checkbox" id="optLabels"> All labels</label>
+          <label><input type="checkbox" id="optXray" checked> Show other levels faintly</label>
+          <label><input type="checkbox" id="optFollow"> Follow probe</label>
+          <label><input type="checkbox" id="optRotate"> Auto-rotate</label>
+          <label><input type="checkbox" id="optLow"> Low-power mode (older phones)</label>
+        </div>
+      </details>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ PROBE LINK ============ -->
+<section class="page" id="page-link" hidden>
+  <div class="container">
+    <div class="page-title"><h2>Probe link</h2><p class="muted">Connect your Arduino / ESP32 probe. No internet required — the link is a cable, Bluetooth or a local Wi-Fi network.</p></div>
+
+    <div class="grid2">
+      <div class="card" id="connCard">
+        <div class="card-head"><h3>Connect</h3><span class="state-pill" id="linkState">Disconnected</span></div>
+        <div class="support" id="supportRow"></div>
+
+        <div class="conn-options">
+          <div class="conn">
+            <h4>USB / Arduino <small>Web Serial</small></h4>
+            <p class="muted">Arduino Uno / Nano / Mega, ESP32, or an HC-05 behind a USB-TTL adapter.</p>
+            <div class="inline"><select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option></select><button class="btn primary small" id="btnSerial" type="button">Connect USB</button></div>
+          </div>
+          <div class="conn">
+            <h4>Bluetooth LE <small>HM-10 · ESP32</small></h4>
+            <p class="muted">Pairs with Nordic-UART or HM-10 (FFE0) devices. Classic HC-05 is not supported by browsers.</p>
+            <div class="inline"><button class="btn primary small" id="btnBle" type="button">Scan &amp; connect</button></div>
+          </div>
+          <div class="conn">
+            <h4>Wi-Fi <small>WebSocket</small></h4>
+            <p class="muted">ESP32 / ESP8266 access point or LAN. Works with no internet.</p>
+            <div class="inline"><input id="wsUrl" value="ws://192.168.4.1:81" aria-label="WebSocket URL"><button class="btn primary small" id="btnWs" type="button">Connect</button></div>
+          </div>
+          <div class="conn sim">
+            <h4>Simulator <small>no hardware needed</small></h4>
+            <p class="muted">A virtual probe explores the loaded cave and reports gas, heat and position through the same pipeline as real hardware.</p>
+            <div class="inline"><select id="simSpeed"><option value="1">×1</option><option value="5" selected>×5</option><option value="10">×10</option><option value="20">×20</option></select><button class="btn small" id="btnSim" type="button">▶ Start simulator</button></div>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn ghost small" id="btnDisconnect" type="button">Disconnect</button><button class="btn ghost small" id="btnResetTrack" type="button">Reset probe to portal</button></div>
+        <p class="error" id="linkError" hidden></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Live telemetry</h3><span class="muted" id="telAge">—</span></div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>Console</h3><label class="muted"><input type="checkbox" id="consolePause"> pause</label></div>
+        <pre class="console" id="console" aria-live="off"></pre>
+        <form class="send" id="sendForm" autocomplete="off">
+          <input id="sendText" placeholder="Command to probe e.g. FWD" aria-label="Command">
+          <button class="btn small" type="submit">Send</button>
+        </form>
+        <div class="presets">
+          <button type="button" data-cmd="FWD">▲ FWD</button><button type="button" data-cmd="REV">▼ REV</button><button type="button" data-cmd="LEFT">◀ LEFT</button><button type="button" data-cmd="RIGHT">▶ RIGHT</button><button type="button" data-cmd="STOP">■ STOP</button><button type="button" data-cmd="LIGHT 1">☀ LIGHT</button><button type="button" data-cmd="PING">PING</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Alarm thresholds</h3><button class="btn ghost small" id="thReset" type="button">Reset</button></div>
+        <p class="note">Defaults are illustrative. Set them from your mine's statutory limits and your gas-detector specification.</p>
+        <div class="th-grid" id="thGrid"></div>
+        <div class="card-head" style="margin-top:14px"><h3>Alarm log</h3></div>
+        <ul class="alerts" id="alarmLog"><li class="muted">No alarms yet.</li></ul>
+      </div>
+    </div>
+
+    <div class="card proto">
+      <div class="card-head"><h3>Probe protocol &amp; firmware</h3>
+        <div class="btn-row"><a class="btn small" href="arduino/respect_probe/respect_probe.ino" download>⇩ Arduino sketch</a><a class="btn small" href="arduino/README_ARDUINO.md" download>⇩ Wiring guide</a></div></div>
+      <p>The probe prints <b>one line per packet</b> — JSON or <code>key=value</code>. Any subset of fields works.</p>
+      <pre class="code">{"d":12.4,"h":87,"p":-6.5,"ch4":0.35,"co":6,"o2":20.8,"h2s":0,"tmp":27.5,"hum":81,"bat":92,"rssi":-61}</pre>
+      <table class="ptable">
+        <tr><th>d</th><td>distance travelled (m, cumulative, from wheel encoder; starts at 0 at the portal)</td><th>h</th><td>compass heading (°, 0 = north)</td></tr>
+        <tr><th>p</th><td>pitch (°, + up / − down) — separates declines from level drifts</td><th>n</th><td>beacon / RFID tag = junction id (e.g. <code>N12</code>) — re-anchors position</td></tr>
+        <tr><th>ch4</th><td>methane % vol</td><th>co / h2s</th><td>ppm</td></tr>
+        <tr><th>o2</th><td>oxygen % vol</td><th>tmp / hum</th><td>°C / %RH</td></tr>
+        <tr><th>bat</th><td>battery %</td><th>x,y,z</th><td>absolute position (m) if the probe has its own localisation</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="page" id="page-about" hidden>
+  <div class="container narrow">
+    <div class="about-hero">
+      <img src="assets/icon-192.png" alt="" width="96" height="96">
+      <div><h2>TEXMIN · IIIT Manipur</h2><p class="team">Team <b>Re-spect</b> — <em>Re-inspection in mining caves</em></p></div>
+    </div>
+    <div class="card"><h3>Mission</h3>
+      <p>After an incident, ventilation failure or roof fall, nobody should walk blind into a mine. Re-spect sends a low-cost sensing probe first, tracks where it goes, learns where the air is bad and keeps a live, 3D picture of the cave — so rescuers and miners can pick routes that avoid danger and reach daylight fast.</p></div>
+    <div class="card"><h3>What this site does</h3>
+      <ul class="bul"><li>Tracks a probe (real Arduino/ESP32 hardware or the built-in simulator) on a 3D tunnel model.</li>
+      <li>Lets you choose from Indian underground mines (and import your own survey).</li>
+      <li>Computes safest / fastest exit routes with turn-by-turn directions, refuge-chamber fallback and a 3D navigation fly-through.</li>
+      <li>Runs offline after the first load (service worker) — no CDN, no external fonts, no map tiles.</li></ul></div>
+    <div class="card warn"><h3>Important</h3>
+      <p>Cave layouts shown for each mine are <b>procedurally generated illustrations</b>, not official surveys, and positions are approximate. Gas thresholds are editable defaults. Hobby-grade MQ gas sensors are not certified detectors. This tool is a research / education prototype — <b>it must not replace statutory mine safety systems, certified gas monitoring or DGMS-approved emergency procedures.</b></p></div>
+    <div class="card"><h3>Offline use</h3>
+      <p>Run <code>python3 serve.py</code> (or <code>START.bat</code> on Windows), open <code>http://localhost:8080</code> once, then the site keeps working with no connection. Web Serial / Bluetooth need <code>localhost</code> or HTTPS.</p>
+      <button class="btn small" id="btnInstall" type="button" hidden>Install as app</button></div>
+  </div>
+</section>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Main (mobile)">
+  <a href="#/dashboard" data-nav="dashboard"><i>◉</i><span>Home</span></a>
+  <a href="#/cave" data-nav="cave"><i>⬡</i><span>3D Cave</span></a>
+  <a href="#/link" data-nav="link"><i>⌁</i><span>Probe</span></a>
+  <a href="#/about" data-nav="about"><i>ⓘ</i><span>About</span></a>
+</nav>
+
+<script src="js/data.js"></script>
+<script src="js/cave.js"></script>
+<script src="js/router.js"></script>
+<script src="js/telemetry.js"></script>
+<script src="js/tracker.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render3d.js"></script>
+<script src="js/connect.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
